@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Business Model Canvas – Interaktive Übung</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .company-tabs {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .company-tab {
+            padding: 10px 24px;
+            border: 2px solid #ddd;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .company-tab:hover {
+            border-color: #666;
+        }
+
+        .company-tab.active {
+            background: #2563eb;
+            color: white;
+            border-color: #2563eb;
+        }
+
+        .company-tab .progress {
+            font-size: 0.75rem;
+            opacity: 0.8;
+            margin-top: 2px;
+        }
+
+        .main-container {
+            display: flex;
+            gap: 20px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .stickers-panel {
+            width: 280px;
+            flex-shrink: 0;
+        }
+
+        .stickers-container {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            max-height: calc(100vh - 200px);
+            overflow-y: auto;
+        }
+
+        .stickers-title {
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #333;
+            position: sticky;
+            top: 0;
+            background: white;
+            padding-bottom: 10px;
+        }
+
+        .sticker {
+            background: #fef3c7;
+            border: 1px solid #f59e0b;
+            border-radius: 6px;
+            padding: 8px 10px;
+            margin-bottom: 6px;
+            cursor: grab;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+            user-select: none;
+        }
+
+        .sticker:hover {
+            background: #fde68a;
+            transform: translateX(3px);
+        }
+
+        .sticker.dragging {
+            opacity: 0.5;
+            cursor: grabbing;
+        }
+
+        .sticker.placed {
+            display: none;
+        }
+
+        .canvas-container {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .canvas-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .bmc-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1.5fr 1fr 1fr;
+            grid-template-rows: 1fr 1fr 0.8fr;
+            gap: 2px;
+            background: #333;
+            border-radius: 12px;
+            overflow: hidden;
+            min-height: 500px;
+        }
+
+        .bmc-cell {
+            background: #e8f0fe;
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            min-height: 120px;
+        }
+
+        .bmc-cell.drop-hover {
+            background: #c7d8f8;
+        }
+
+        .cell-header {
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: #555;
+            background: #d1d5db;
+            margin: -8px -8px 8px -8px;
+            padding: 6px 8px;
+            text-align: center;
+        }
+
+        .cell-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            overflow-y: auto;
+        }
+
+        /* Grid positioning */
+        .key-partners { grid-row: 1 / 3; grid-column: 1; }
+        .key-activities { grid-row: 1; grid-column: 2; }
+        .key-resources { grid-row: 2; grid-column: 2; }
+        .value-propositions { grid-row: 1 / 3; grid-column: 3; }
+        .customer-relationships { grid-row: 1; grid-column: 4; }
+        .channels { grid-row: 2; grid-column: 4; }
+        .customer-segments { grid-row: 1 / 3; grid-column: 5; }
+        .cost-structure { grid-row: 3; grid-column: 1 / 4; }
+        .revenue-streams { grid-row: 3; grid-column: 4 / 6; }
+
+        .placed-sticker {
+            background: #fef3c7;
+            border: 1px solid #f59e0b;
+            border-radius: 4px;
+            padding: 5px 8px;
+            font-size: 0.75rem;
+            cursor: grab;
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .placed-sticker .remove-btn {
+            display: none;
+            background: #ef4444;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 16px;
+            height: 16px;
+            font-size: 10px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .placed-sticker:hover .remove-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .placed-sticker.correct {
+            background: #d1fae5;
+            border-color: #10b981;
+        }
+
+        .placed-sticker.incorrect {
+            background: #fee2e2;
+            border-color: #ef4444;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 28px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: #2563eb;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #1d4ed8;
+        }
+
+        .btn-secondary {
+            background: #6b7280;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #4b5563;
+        }
+
+        .btn-success {
+            background: #10b981;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #059669;
+        }
+
+        .result-panel {
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            display: none;
+        }
+
+        .result-panel.show {
+            display: block;
+        }
+
+        .result-panel.success {
+            background: #d1fae5;
+            border: 2px solid #10b981;
+        }
+
+        .result-panel.partial {
+            background: #fef3c7;
+            border: 2px solid #f59e0b;
+        }
+
+        .check-hint {
+            text-align: center;
+            margin-top: 10px;
+            font-size: 0.85rem;
+            color: #6b7280;
+            font-style: italic;
+        }
+
+        .check-hint.hidden {
+            display: none;
+        }
+
+        .btn:disabled {
+            background: #d1d5db;
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        .btn:disabled:hover {
+            background: #d1d5db;
+        }
+
+        .result-panel h3 {
+            margin-bottom: 10px;
+        }
+
+        .result-details {
+            font-size: 0.9rem;
+            color: #555;
+        }
+
+        .instructions {
+            background: white;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+            color: #555;
+        }
+
+        .instructions strong {
+            color: #333;
+        }
+
+        @media (max-width: 1200px) {
+            .main-container {
+                flex-direction: column;
+            }
+            
+            .stickers-panel {
+                width: 100%;
+            }
+            
+            .stickers-container {
+                max-height: 200px;
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+            
+            .stickers-title {
+                width: 100%;
+            }
+            
+            .sticker {
+                margin-bottom: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Business Model Canvas – Interaktive Übung</h1>
+    </div>
+
+    <div class="instructions">
+        <strong>Aufgabe:</strong> Ziehe die Sticker aus der linken Spalte in die richtigen Felder des Business Model Canvas. 
+        Klicke auf «Überprüfen», um deine Lösung zu kontrollieren. Mit dem ×-Button kannst du Sticker wieder entfernen.
+    </div>
+
+    <div class="company-tabs">
+        <button class="company-tab active" data-company="vetevo">
+            Vetevo
+            <div class="progress" id="progress-vetevo">0 / 17</div>
+        </button>
+        <button class="company-tab" data-company="biebereis">
+            Biebereis
+            <div class="progress" id="progress-biebereis">0 / 24</div>
+        </button>
+        <button class="company-tab" data-company="wefugees">
+            Wefugees
+            <div class="progress" id="progress-wefugees">0 / 18</div>
+        </button>
+    </div>
+
+    <div class="main-container">
+        <div class="stickers-panel">
+            <div class="stickers-container" id="stickers-container">
+                <div class="stickers-title">Verfügbare Sticker</div>
+                <!-- Stickers will be populated by JavaScript -->
+            </div>
+        </div>
+
+        <div class="canvas-container">
+            <div class="canvas-title" id="canvas-title">Business Model Canvas für Vetevo</div>
+            
+            <div class="bmc-grid">
+                <div class="bmc-cell key-partners" data-field="key-partners">
+                    <div class="cell-header">Schlüsselpartner</div>
+                    <div class="cell-content" data-dropzone="key-partners"></div>
+                </div>
+                
+                <div class="bmc-cell key-activities" data-field="key-activities">
+                    <div class="cell-header">Schlüsselaktivitäten</div>
+                    <div class="cell-content" data-dropzone="key-activities"></div>
+                </div>
+                
+                <div class="bmc-cell key-resources" data-field="key-resources">
+                    <div class="cell-header">Schlüsselressourcen</div>
+                    <div class="cell-content" data-dropzone="key-resources"></div>
+                </div>
+                
+                <div class="bmc-cell value-propositions" data-field="value-propositions">
+                    <div class="cell-header">Wertangebot</div>
+                    <div class="cell-content" data-dropzone="value-propositions"></div>
+                </div>
+                
+                <div class="bmc-cell customer-relationships" data-field="customer-relationships">
+                    <div class="cell-header">Kundenbeziehungen</div>
+                    <div class="cell-content" data-dropzone="customer-relationships"></div>
+                </div>
+                
+                <div class="bmc-cell channels" data-field="channels">
+                    <div class="cell-header">Kanäle</div>
+                    <div class="cell-content" data-dropzone="channels"></div>
+                </div>
+                
+                <div class="bmc-cell customer-segments" data-field="customer-segments">
+                    <div class="cell-header">Kundensegmente</div>
+                    <div class="cell-content" data-dropzone="customer-segments"></div>
+                </div>
+                
+                <div class="bmc-cell cost-structure" data-field="cost-structure">
+                    <div class="cell-header">Kostenstruktur</div>
+                    <div class="cell-content" data-dropzone="cost-structure"></div>
+                </div>
+                
+                <div class="bmc-cell revenue-streams" data-field="revenue-streams">
+                    <div class="cell-header">Einnahmequellen</div>
+                    <div class="cell-content" data-dropzone="revenue-streams"></div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <button class="btn btn-primary" id="check-btn" onclick="checkAnswers()" disabled>Überprüfen</button>
+                <button class="btn btn-secondary" onclick="resetCanvas()">Zurücksetzen</button>
+            </div>
+            
+            <div class="check-hint" id="check-hint">
+                Platziere zuerst alle Sticker, um die Lösung überprüfen zu können.
+            </div>
+
+            <div class="result-panel" id="result-panel">
+                <h3 id="result-title"></h3>
+                <div class="result-details" id="result-details"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data for all three companies
+        const companyData = {
+            vetevo: {
+                name: "Vetevo",
+                stickers: {
+                    "key-partners": ["Tierärzte als Partner"],
+                    "key-activities": ["Website-Wartung und -Entwicklung", "Beratungen und Behandlungen planen und durchführen"],
+                    "key-resources": ["Mitarbeiter (darunter Tierärzte)", "Büro", "Lager"],
+                    "value-propositions": ["Gesundheits-Monitoring des Vierbeiners anhand einer App: mit Laborergebnissen und Empfehlungen der Tierärzte", "Verkauf von Waren"],
+                    "customer-relationships": ["Vorwiegend telefonische oder digitale Kundenbeziehung"],
+                    "channels": ["Vetevo.de"],
+                    "customer-segments": ["Web-affine Hunde-, Pferde- und Katzenbesitzer"],
+                    "cost-structure": ["Mitarbeiterlöhne", "Büromiete in Berlin", "Kosten für Website-Wartung und -Entwicklung", "Einkaufskosten Waren Online-Shop"],
+                    "revenue-streams": ["Einnahmen durch Vermittlung und Beratung", "Einnahmen aus Online-Shop-Verkauf"]
+                }
+            },
+            biebereis: {
+                name: "Biebereis",
+                stickers: {
+                    "key-partners": ["Strassen-Cafés (Weiterverkauf von Biebereis)"],
+                    "key-activities": ["Zutaten einkaufen", "Eis herstellen", "Eis verkaufen"],
+                    "key-resources": ["Mitarbeiter", "Lastenfahrrad", "Zutaten", "Eismaschine", "Geschäftslokal"],
+                    "value-propositions": ["Selbst gemachte Eiscreme und Eiswaffeln", "Biebereis als lokales Produkt aus der Region für die Region", "Qualitativ hochwertiges Eis für den besonderen Anlass in innovativer Verpackung"],
+                    "customer-relationships": ["Persönliche Bedienung in eleganter Bekleidung"],
+                    "channels": ["Eisladen in Weimar", "An Hochzeiten, Festen, nachts auf WG-Partys", "Auf öffentlichen Plätzen", "In Cafés"],
+                    "customer-segments": ["Wohlhabendere Kunden in der Region Thüringen", "Junge Kunden, die Wert auf Qualität legen", "Strassencafés (Weiterverkauf von Biebereis)"],
+                    "cost-structure": ["Kosten für Zutaten", "Mitarbeiterlöhne", "Ladenmiete"],
+                    "revenue-streams": ["Einnahmen durch Eisverkäufe an Privatkunden", "Einnahmen durch Eisverkäufe an Cafés"]
+                }
+            },
+            wefugees: {
+                name: "Wefugees",
+                stickers: {
+                    "key-partners": ["Flüchtlinge (Wefugee-Berater)", "Gemeinnützige Organisationen", "Freiwillige Mitarbeiter"],
+                    "key-activities": ["Website-Wartung und -Entwicklung", "Netzwerk erweitern", "Beratungen durchführen"],
+                    "key-resources": ["Mitarbeiter", "Freiwillige Mitarbeiter"],
+                    "value-propositions": ["Online-Plattform, die Geflüchtete und Hilfseinrichtungen verknüpft", "Beratung und Orientierungshilfe für Flüchtlinge", "Netzwerk zur Selbsthilfe für Flüchtlinge"],
+                    "customer-relationships": ["Anonym und online"],
+                    "channels": ["Wefugees.de"],
+                    "customer-segments": ["Flüchtlinge (Wefugee-User)", "Der Staat"],
+                    "cost-structure": ["Mitarbeiterlöhne", "Büromiete", "Kosten für Website-Wartung und -Entwicklung"],
+                    "revenue-streams": ["Spenden", "Fördergelder vom Staat"]
+                }
+            }
+        };
+
+        let currentCompany = 'vetevo';
+        let placements = {
+            vetevo: {},
+            biebereis: {},
+            wefugees: {}
+        };
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadCompany('vetevo');
+            setupEventListeners();
+        });
+
+        function setupEventListeners() {
+            // Company tab clicks
+            document.querySelectorAll('.company-tab').forEach(tab => {
+                tab.addEventListener('click', () => {
+                    document.querySelectorAll('.company-tab').forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+                    loadCompany(tab.dataset.company);
+                });
+            });
+
+            // Setup dropzones
+            document.querySelectorAll('[data-dropzone]').forEach(zone => {
+                zone.addEventListener('dragover', handleDragOver);
+                zone.addEventListener('dragleave', handleDragLeave);
+                zone.addEventListener('drop', handleDrop);
+            });
+        }
+
+        function loadCompany(company) {
+            currentCompany = company;
+            const data = companyData[company];
+            
+            // Update title
+            document.getElementById('canvas-title').textContent = `Business Model Canvas für ${data.name}`;
+            
+            // Clear result panel
+            document.getElementById('result-panel').classList.remove('show');
+            
+            // Clear all dropzones
+            document.querySelectorAll('[data-dropzone]').forEach(zone => {
+                zone.innerHTML = '';
+            });
+            
+            // Remove feedback classes
+            document.querySelectorAll('.placed-sticker').forEach(s => {
+                s.classList.remove('correct', 'incorrect');
+            });
+            
+            // Load stickers
+            loadStickers(company);
+            
+            // Restore placements
+            restorePlacements(company);
+            
+            updateProgress();
+        }
+
+        function loadStickers(company) {
+            const container = document.getElementById('stickers-container');
+            const data = companyData[company];
+            
+            // Get all stickers for this company
+            let allStickers = [];
+            Object.values(data.stickers).forEach(stickers => {
+                allStickers = allStickers.concat(stickers);
+            });
+            
+            // Shuffle stickers
+            allStickers = shuffleArray(allStickers);
+            
+            // Get placed stickers
+            const placedStickers = new Set();
+            if (placements[company]) {
+                Object.values(placements[company]).forEach(stickers => {
+                    stickers.forEach(s => placedStickers.add(s));
+                });
+            }
+            
+            // Build HTML
+            let html = '<div class="stickers-title">Verfügbare Sticker</div>';
+            allStickers.forEach(sticker => {
+                const isPlaced = placedStickers.has(sticker);
+                html += `<div class="sticker ${isPlaced ? 'placed' : ''}" 
+                              draggable="true" 
+                              data-sticker="${escapeHtml(sticker)}"
+                              ondragstart="handleDragStart(event)"
+                              ondragend="handleDragEnd(event)">
+                    ${escapeHtml(sticker)}
+                </div>`;
+            });
+            
+            container.innerHTML = html;
+        }
+
+        function restorePlacements(company) {
+            const companyPlacements = placements[company];
+            if (!companyPlacements) return;
+            
+            Object.entries(companyPlacements).forEach(([field, stickers]) => {
+                const dropzone = document.querySelector(`[data-dropzone="${field}"]`);
+                if (dropzone) {
+                    stickers.forEach(sticker => {
+                        addStickerToDropzone(dropzone, sticker);
+                    });
+                }
+            });
+        }
+
+        function handleDragStart(e) {
+            e.target.classList.add('dragging');
+            e.dataTransfer.setData('text/plain', e.target.dataset.sticker);
+            e.dataTransfer.setData('source', e.target.closest('[data-dropzone]') ? 'dropzone' : 'panel');
+            if (e.target.closest('[data-dropzone]')) {
+                e.dataTransfer.setData('sourceField', e.target.closest('[data-dropzone]').dataset.dropzone);
+            }
+        }
+
+        function handleDragEnd(e) {
+            e.target.classList.remove('dragging');
+            document.querySelectorAll('.bmc-cell').forEach(cell => {
+                cell.classList.remove('drop-hover');
+            });
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.currentTarget.closest('.bmc-cell').classList.add('drop-hover');
+        }
+
+        function handleDragLeave(e) {
+            e.currentTarget.closest('.bmc-cell').classList.remove('drop-hover');
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            const dropzone = e.currentTarget;
+            const field = dropzone.dataset.dropzone;
+            const sticker = e.dataTransfer.getData('text/plain');
+            const source = e.dataTransfer.getData('source');
+            const sourceField = e.dataTransfer.getData('sourceField');
+            
+            dropzone.closest('.bmc-cell').classList.remove('drop-hover');
+            
+            // Check if already in this dropzone
+            if (!placements[currentCompany][field]) {
+                placements[currentCompany][field] = [];
+            }
+            
+            if (placements[currentCompany][field].includes(sticker)) {
+                return; // Already placed here
+            }
+            
+            // Remove from source if from another dropzone
+            if (source === 'dropzone' && sourceField !== field) {
+                removeFromPlacements(sourceField, sticker);
+                const sourceDropzone = document.querySelector(`[data-dropzone="${sourceField}"]`);
+                const sourceElement = sourceDropzone.querySelector(`[data-sticker="${CSS.escape(sticker)}"]`);
+                if (sourceElement) {
+                    sourceElement.remove();
+                }
+            }
+            
+            // Add to new location
+            placements[currentCompany][field].push(sticker);
+            addStickerToDropzone(dropzone, sticker);
+            
+            // Mark as placed in sticker panel
+            const panelSticker = document.querySelector(`.stickers-container .sticker[data-sticker="${CSS.escape(sticker)}"]`);
+            if (panelSticker) {
+                panelSticker.classList.add('placed');
+            }
+            
+            // Hide result panel when making changes
+            document.getElementById('result-panel').classList.remove('show');
+            
+            // Remove feedback classes
+            document.querySelectorAll('.placed-sticker').forEach(s => {
+                s.classList.remove('correct', 'incorrect');
+            });
+            
+            updateProgress();
+        }
+
+        function addStickerToDropzone(dropzone, sticker) {
+            const div = document.createElement('div');
+            div.className = 'placed-sticker';
+            div.draggable = true;
+            div.dataset.sticker = sticker;
+            div.innerHTML = `
+                <span>${escapeHtml(sticker)}</span>
+                <button class="remove-btn" onclick="removeSticker(this, '${escapeHtml(sticker).replace(/'/g, "\\'")}')">×</button>
+            `;
+            div.addEventListener('dragstart', handleDragStart);
+            div.addEventListener('dragend', handleDragEnd);
+            dropzone.appendChild(div);
+        }
+
+        function removeSticker(btn, sticker) {
+            const dropzone = btn.closest('[data-dropzone]');
+            const field = dropzone.dataset.dropzone;
+            
+            // Remove from placements
+            removeFromPlacements(field, sticker);
+            
+            // Remove element
+            btn.parentElement.remove();
+            
+            // Show in sticker panel again
+            const panelSticker = document.querySelector(`.stickers-container .sticker[data-sticker="${CSS.escape(sticker)}"]`);
+            if (panelSticker) {
+                panelSticker.classList.remove('placed');
+            }
+            
+            // Hide result panel
+            document.getElementById('result-panel').classList.remove('show');
+            
+            updateProgress();
+        }
+
+        function removeFromPlacements(field, sticker) {
+            if (placements[currentCompany][field]) {
+                const index = placements[currentCompany][field].indexOf(sticker);
+                if (index > -1) {
+                    placements[currentCompany][field].splice(index, 1);
+                }
+            }
+        }
+
+        function checkAnswers() {
+            const data = companyData[currentCompany];
+            const currentPlacements = placements[currentCompany];
+            
+            let correct = 0;
+            let incorrect = 0;
+            let total = 0;
+            
+            // Count total stickers
+            Object.values(data.stickers).forEach(stickers => {
+                total += stickers.length;
+            });
+            
+            // Check each placed sticker
+            document.querySelectorAll('.placed-sticker').forEach(element => {
+                const sticker = element.dataset.sticker;
+                const field = element.closest('[data-dropzone]').dataset.dropzone;
+                
+                const correctField = data.stickers[field] || [];
+                
+                if (correctField.includes(sticker)) {
+                    element.classList.add('correct');
+                    element.classList.remove('incorrect');
+                    correct++;
+                } else {
+                    element.classList.add('incorrect');
+                    element.classList.remove('correct');
+                    incorrect++;
+                }
+            });
+            
+            // Show results
+            const resultPanel = document.getElementById('result-panel');
+            const resultTitle = document.getElementById('result-title');
+            const resultDetails = document.getElementById('result-details');
+            
+            const placed = correct + incorrect;
+            
+            if (correct === total && incorrect === 0) {
+                resultPanel.className = 'result-panel show success';
+                resultTitle.textContent = '🎉 Perfekt!';
+                resultDetails.textContent = `Alle ${total} Sticker sind richtig platziert.`;
+            } else {
+                resultPanel.className = 'result-panel show partial';
+                resultTitle.textContent = 'Ergebnis';
+                
+                let details = `${correct} von ${total} richtig platziert.`;
+                if (incorrect > 0) {
+                    details += ` ${incorrect} falsch platziert (rot markiert).`;
+                }
+                if (placed < total) {
+                    details += ` ${total - placed} noch nicht platziert.`;
+                }
+                resultDetails.textContent = details;
+            }
+        }
+
+        function resetCanvas() {
+            placements[currentCompany] = {};
+            loadCompany(currentCompany);
+        }
+
+        function updateProgress() {
+            ['vetevo', 'biebereis', 'wefugees'].forEach(company => {
+                const data = companyData[company];
+                let total = 0;
+                Object.values(data.stickers).forEach(stickers => {
+                    total += stickers.length;
+                });
+                
+                let placed = 0;
+                if (placements[company]) {
+                    Object.values(placements[company]).forEach(stickers => {
+                        placed += stickers.length;
+                    });
+                }
+                
+                document.getElementById(`progress-${company}`).textContent = `${placed} / ${total}`;
+            });
+            
+            // Enable/disable check button based on current company
+            const data = companyData[currentCompany];
+            let total = 0;
+            Object.values(data.stickers).forEach(stickers => {
+                total += stickers.length;
+            });
+            
+            let placed = 0;
+            if (placements[currentCompany]) {
+                Object.values(placements[currentCompany]).forEach(stickers => {
+                    placed += stickers.length;
+                });
+            }
+            
+            const checkBtn = document.getElementById('check-btn');
+            const checkHint = document.getElementById('check-hint');
+            
+            if (placed >= total) {
+                checkBtn.disabled = false;
+                checkHint.classList.add('hidden');
+            } else {
+                checkBtn.disabled = true;
+                checkHint.classList.remove('hidden');
+            }
+        }
+
+        function shuffleArray(array) {
+            const newArray = [...array];
+            for (let i = newArray.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+            }
+            return newArray;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
